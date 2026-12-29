@@ -63,6 +63,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
 #panel label{display:block;font-size:14px;color:var(--gris);margin-top:8px}#panel label:first-child{margin-top:0}
 #panel select{width:100%;height:46px;margin-top:4px;padding:0 10px;border:1px solid #aab6c4;border-radius:10px;background:#fff;color:inherit;font:inherit;font-size:16px}
 #panel .fila button{font-size:15px;padding:4px 8px;line-height:1.2}#panel .fila button.ir{flex:1}
+#panel .borrar{background:#fdeeee;color:var(--rojo)}
 #panel .boton{display:flex;justify-content:center;align-items:center;min-height:48px;margin-top:12px;border-radius:12px;background:var(--azul);color:#fff;font-weight:600;text-decoration:none}
 #lista .duda::before,#lista .bien::before{float:right;margin-left:8px;padding:2px 8px;border-radius:8px;font-size:13px;font-weight:600}
 #lista .duda::before{content:'Revisar';background:#ffe0b2;color:#7a3e00}#lista .bien::before{content:'Localizado';background:#d9f2df;color:#14532d}
@@ -390,7 +391,8 @@ const REVISADOS = Object.fromEntries([
   ['almoradi', 'Polideportivo Sadrián, C. Gaviotas, 1, 03160, Almoradí, (Alicante)'], ['novelda', 'Av. Pérez Galdós, 7, 03660, Novelda, (Alicante)'],
   ['olimpic', 'Avda. de La Murta, s/n, 46800, Xàtiva, (Valencia)'], ['alberic', 'Avda. La Marquesa, s/n, 46260, Alberic, (Valencia)']
 ].map(([k, d]) => [plano(d), { c: CAMPOS[k][3], e: 'ok' }]));
-let equipos = leer('gps3d-equipos', []), sitios = leer('gps3d-campos', {}), elegido = leer('gps3d-equipo', 'javea');
+let equipos = leer('gps3d-equipos', []), sitios = leer('gps3d-campos', {}), elegido = leer('gps3d-equipo', 'javea'), conJavea = leer('gps3d-javea', 'si') !== 'no';
+const favoritos = () => [...(conJavea ? [['javea', 'C.D.F. Jávea · Lliga Comunitat']] : []), ...equipos.map(e => [e.id, e.nombre + ' · ' + e.liga])];
 const sitio = dir => sitios[plano(dir)] || REVISADOS[plano(dir)];
 
 /* Lectura del PDF de la FFCV, dentro del propio móvil */
@@ -503,18 +505,22 @@ const pista = t => crear('p', { textContent: t });
 function verPartidos(abrir) {
   if (!abrir) { panel(); return listar([]); }
   $('q').value = '';
-  if (elegido !== 'javea' && !equipos.some(e => e.id === elegido)) elegido = 'javea';
+  const favs = favoritos();
+  if (!favs.length) { listar([]); panel(pista('Todavía no tienes equipos favoritos.'), crear('div', { className: 'fila' }, boton('Buscar equipo', verDescarga, 'ir'))); return marcar('partidos'); }
+  if (!favs.some(f => f[0] === elegido)) elegido = favs[0][0];
   const proximos = partidosDe(elegido).filter(p => p.f >= hoyTexto()), eq = equipos.find(e => e.id === elegido);
   listar(proximos.map((p, i) => ({ n: p.campo, s: p.dir, c: p.c, dir: p.dir, e: p.e,
     titulo: new Date(p.f + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + p.rival,
     pie: 'Jornada ' + p.j + ' · ' + p.campo + (p.e === 'ok' || p.e === 'manual' ? '' : ' · campo por revisar'), clase: (p.casa ? 'casa' : 'fuera') + (i ? '' : ' proximo') })), 'No quedan partidos en el calendario.');
-  const [et, sel] = desplegable('equipo', 'Equipo favorito', [['javea', 'C.D.F. Jávea · Lliga Comunitat'], ...equipos.map(e => [e.id, e.nombre + ' · ' + e.liga])], elegido);
+  const [et, sel] = desplegable('equipo', 'Equipo favorito', favs, elegido);
   sel.onchange = () => { elegido = sel.value; escribir('gps3d-equipo', elegido); verPartidos(true); };
   const hijos = [et, sel];
+  const acciones = crear('div', { className: 'fila' }); hijos.push(acciones);
   if (eq) {
     const dudas = new Set(Object.values(eq.clubes).map(c => c.dir).filter(d => { const s = sitio(d); return !s || s.e === 'dudoso'; })).size;
-    hijos.push(crear('div', { className: 'fila' }, boton(dudas ? 'Revisar campos (' + dudas + ')' : 'Ver campos', () => verCampos(eq)), boton('Quitar de favoritos', () => verQuitar(eq))));
+    acciones.append(boton(dudas ? 'Revisar campos (' + dudas + ')' : 'Ver campos', () => verCampos(eq)));
   }
+  acciones.append(boton('Borrar de favoritos', () => verQuitar(eq), 'borrar'));
   hijos.push(pista('Confirma día, hora y campo en la FFCV antes de salir.'));
   panel(...hijos); marcar('partidos'); $('lista').scrollTop = 0;
 }
@@ -556,8 +562,12 @@ function verCampos(eq, nuevo) {
   marcar('partidos'); $('lista').scrollTop = 0;
 }
 function verQuitar(eq) {
-  listar([]); marcar('partidos');
-  panel(pista('¿Quitar ' + eq.nombre + ' de favoritos? Los campos corregidos se conservan.'), crear('div', { className: 'fila' }, boton('Cancelar', () => verPartidos(true)), boton('Quitar', () => { equipos = equipos.filter(e => e !== eq); escribir('gps3d-equipos', equipos); elegido = 'javea'; escribir('gps3d-equipo', elegido); verPartidos(true); }, 'fin')));
+  listar([]);
+  panel(pista('¿Borrar ' + (eq ? eq.nombre : 'C.D.F. Jávea') + ' de favoritos? Puedes volver a añadirlo desde "Buscar equipo".'), crear('div', { className: 'fila' }, boton('Cancelar', () => verPartidos(true)), boton('Borrar', () => {
+    if (eq) { equipos = equipos.filter(e => e !== eq); escribir('gps3d-equipos', equipos); } else { conJavea = false; escribir('gps3d-javea', 'no'); }
+    verPartidos(true); escribir('gps3d-equipo', elegido);
+  }, 'fin')));
+  marcar('partidos');
 }
 /* Marcar un campo a mano sobre la foto aérea */
 let fijando = null;
