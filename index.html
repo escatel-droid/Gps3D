@@ -25,8 +25,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
 #buscar form{display:flex}
 #q{flex:1;height:56px;border:0;padding:0 16px;background:none;outline-offset:-3px!important}
 #buscar form button{width:88px;background:var(--azul);color:#fff;border-radius:0;font-weight:600}
-#partidos{display:block;width:100%;min-height:46px;border-radius:0;border-top:1px solid var(--linea);background:#fff;color:var(--rojo);font-weight:600}
-#partidos[aria-expanded=true]{background:var(--rojo);color:#fff}
+#equipos{display:flex}#equipos button+button{border-left:1px solid var(--linea)}
+#equipos button{flex:1;min-height:46px;border-radius:0;border-top:1px solid var(--linea);background:#fff;color:var(--rojo);font-weight:600}
+#equipos button[aria-expanded=true]{background:var(--rojo);color:#fff}
 #lista .proximo{background:#fdeeee}#lista .fuera::before{content:'Fuera';float:right;margin-left:8px;padding:2px 8px;border-radius:8px;background:var(--rojo);color:#fff;font-size:13px;font-weight:600}
 #lista .casa::before{content:'Casa';float:right;margin-left:8px;padding:2px 8px;border-radius:8px;background:#e8eef6;font-size:13px;font-weight:600}
 #lista{max-height:46vh;overflow:auto}
@@ -75,7 +76,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
 @media(max-height:500px) and (orientation:landscape){
   .caja{left:calc(8px + env(safe-area-inset-left,0px));right:auto;margin:0;width:clamp(230px,33vw,300px);border-radius:12px}
   #buscar,#giro{top:calc(8px + var(--arriba))}#buscar{max-height:calc(100% - 16px)}#fijar{bottom:8px;padding:8px 10px}#fijar p{font-size:13px;margin:4px 0}#panel{padding:8px 10px}
-  #q{height:46px;padding:0 12px}#buscar form button{width:72px;font-size:15px}#lista{max-height:calc(100vh - 122px)}#partidos{min-height:40px;font-size:15px}
+  #q{height:46px;padding:0 12px}#buscar form button{width:72px;font-size:15px}#lista{max-height:calc(100vh - 122px)}#equipos button{min-height:40px;font-size:15px}
   #giro{padding:8px 10px;gap:8px}#giro svg{width:36px;height:36px}#dist{font-size:23px}
   #texto{font-size:14px;margin-top:2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   #pie{bottom:calc(8px + var(--abajo));padding:8px 10px}#resumen{font-size:18px}#detalle{font-size:14px}
@@ -92,7 +93,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
 
 <div id="buscar" class="caja">
   <form id="form"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="¿A dónde vas?" aria-label="Destino"><button>Buscar</button></form>
-  <button id="partidos" type="button" aria-expanded="false">Partidos</button>
+  <div id="equipos"><button id="buscarEquipo" type="button" aria-expanded="false">Buscar equipo</button><button id="partidos" type="button" aria-expanded="false">★ Favoritos</button></div>
   <div id="panel" hidden></div>
   <input id="archivo" type="file" accept="application/pdf,.pdf" hidden>
   <div id="lista"></div>
@@ -310,9 +311,10 @@ if ('geolocation' in navigator) navigator.geolocation.watchPosition(g => {
 const CLAVE = 'gps3d-recientes';
 function recientes() { try { return JSON.parse(localStorage.getItem(CLAVE)) || []; } catch { return []; } }
 function guardar(l) { try { localStorage.setItem(CLAVE, JSON.stringify([l, ...recientes().filter(x => x.n !== l.n || x.s !== l.s)].slice(0, 6))); } catch {} }
+function marcar(id) { for (const b of ['buscarEquipo', 'partidos']) $(b).setAttribute('aria-expanded', b === id); }
 function listar(lugares, vacio) {
   if (!$('panel').hidden) panel();
-  $('partidos').setAttribute('aria-expanded', !!(lugares[0] && lugares[0].titulo));
+  marcar();
   $('lista').replaceChildren(...lugares.map(l => {
     const b = document.createElement('button'), s = document.createElement('small');
     b.type = 'button'; b.textContent = l.titulo || l.n; s.textContent = l.pie || l.s; b.append(s); if (l.clase) b.className = l.clase;
@@ -506,35 +508,35 @@ function verPartidos(abrir) {
   listar(proximos.map((p, i) => ({ n: p.campo, s: p.dir, c: p.c, dir: p.dir, e: p.e,
     titulo: new Date(p.f + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + p.rival,
     pie: 'Jornada ' + p.j + ' · ' + p.campo + (p.e === 'ok' || p.e === 'manual' ? '' : ' · campo por revisar'), clase: (p.casa ? 'casa' : 'fuera') + (i ? '' : ' proximo') })), 'No quedan partidos en el calendario.');
-  const [et, sel] = desplegable('equipo', 'Equipo', [['javea', 'C.D.F. Jávea · Lliga Comunitat'], ...equipos.map(e => [e.id, e.nombre + ' · ' + e.liga])], elegido);
+  const [et, sel] = desplegable('equipo', 'Equipo favorito', [['javea', 'C.D.F. Jávea · Lliga Comunitat'], ...equipos.map(e => [e.id, e.nombre + ' · ' + e.liga])], elegido);
   sel.onchange = () => { elegido = sel.value; escribir('gps3d-equipo', elegido); verPartidos(true); };
-  const hijos = [et, sel, crear('div', { className: 'fila' }, boton('Descargar de la FFCV', verDescarga), boton('Cargar grupo', () => $('archivo').click(), 'ir'))];
+  const hijos = [et, sel];
   if (eq) {
     const dudas = new Set(Object.values(eq.clubes).map(c => c.dir).filter(d => { const s = sitio(d); return !s || s.e === 'dudoso'; })).size;
-    hijos.push(crear('div', { className: 'fila' }, boton(dudas ? 'Revisar campos (' + dudas + ')' : 'Ver campos', () => verCampos(eq)), boton('Quitar equipo', () => verQuitar(eq))));
+    hijos.push(crear('div', { className: 'fila' }, boton(dudas ? 'Revisar campos (' + dudas + ')' : 'Ver campos', () => verCampos(eq)), boton('Quitar de favoritos', () => verQuitar(eq))));
   }
   hijos.push(pista('Confirma día, hora y campo en la FFCV antes de salir.'));
-  panel(...hijos); $('partidos').setAttribute('aria-expanded', true); $('lista').scrollTop = 0;
+  panel(...hijos); marcar('partidos'); $('lista').scrollTop = 0;
 }
 function verDescarga() {
-  listar([]); $('partidos').setAttribute('aria-expanded', true);
+  listar([]); marcar('buscarEquipo');
   const cats = Object.keys(LIGAS), [e1, s1] = desplegable('liga', 'Categoría', cats.map(c => [c, c]), leer('gps3d-liga', cats[0])), [e2, s2] = desplegable('grupo', 'Grupo', []);
   const enlace = crear('a', { target: '_blank', rel: 'noopener', className: 'boton' });
   const poner = () => { enlace.href = s2.value; enlace.textContent = /\.pdf$/.test(s2.value) ? 'Abrir el PDF' : 'Abrir la página'; };
   const grupos = () => { s2.replaceChildren(...(LIGAS[s1.value] || LIGAS[cats[0]]).map(([t, u]) => new Option(t, u))); poner(); };
   s1.onchange = () => { escribir('gps3d-liga', s1.value); grupos(); }; s2.onchange = poner; grupos();
-  panel(e1, s1, e2, s2, enlace, pista('Guarda el PDF en el móvil, vuelve aquí y pulsa "Cargar grupo".'), crear('div', { className: 'fila' }, boton('Volver', () => verPartidos(true)), boton('Cargar grupo', () => $('archivo').click(), 'ir')));
+  panel(e1, s1, e2, s2, enlace, pista('Guarda el PDF en el móvil, vuelve aquí y pulsa "Cargar grupo".'), crear('div', { className: 'fila' }, boton('Cerrar', () => listar([])), boton('Cargar grupo', () => $('archivo').click(), 'ir')));
 }
 $('archivo').onchange = async () => {
   const a = $('archivo').files[0]; $('archivo').value = ''; if (!a) return;
-  listar([]); $('partidos').setAttribute('aria-expanded', true); panel(pista('Leyendo el PDF…'));
+  listar([]); marcar('buscarEquipo'); panel(pista('Leyendo el PDF…'));
   try {
     const g = await leerPdf(a), ordenados = [...g.nombres].sort((x, y) => x.localeCompare(y, 'es'));
     const [e1, s1] = desplegable('nuevo', '¿Cuál es tu equipo?', ordenados.map(n => [n, n]), ordenados.find(n => /j[aá]vea/i.test(n)) || ordenados[0]);
     panel(crear('h2', { textContent: g.liga }), pista(g.nombres.length + ' equipos · ' + g.jornadas + ' jornadas · ' + g.temporada), e1, s1,
-      crear('div', { className: 'fila' }, boton('Cancelar', () => verPartidos(true)), boton('Guardar', () => guardarEquipo(g, s1.value), 'ir')));
+      crear('div', { className: 'fila' }, boton('Cancelar', verDescarga), boton('Añadir a favoritos', () => guardarEquipo(g, s1.value), 'ir')));
   } catch (e) {
-    panel(pista(/PDF|conexión/.test(e.message) && !/Invalid/.test(e.message) ? e.message : 'No se ha podido leer el archivo. Comprueba que sea el PDF de la FFCV.'), crear('div', { className: 'fila' }, boton('Volver', () => verPartidos(true)), boton('Elegir otro', () => $('archivo').click(), 'ir')));
+    panel(pista(/PDF|conexión/.test(e.message) && !/Invalid/.test(e.message) ? e.message : 'No se ha podido leer el archivo. Comprueba que sea el PDF de la FFCV.'), crear('div', { className: 'fila' }, boton('Volver', verDescarga), boton('Elegir otro', () => $('archivo').click(), 'ir')));
   }
 };
 async function guardarEquipo(g, nombre) {
@@ -543,19 +545,19 @@ async function guardarEquipo(g, nombre) {
   elegido = eq.id; escribir('gps3d-equipo', elegido);
   const t = pista('Buscando los campos en el mapa…'); panel(crear('h2', { textContent: nombre }), t);
   await situarEquipo(eq, (i, n) => { t.textContent = 'Buscando los campos en el mapa: ' + i + ' de ' + n; });
-  if (t.isConnected) verCampos(eq);
+  if (t.isConnected) verCampos(eq, true);
 }
-function verCampos(eq) {
+function verCampos(eq, nuevo) {
   const vistos = {}; for (const [club, c] of Object.entries(eq.clubes)) (vistos[plano(c.dir)] = vistos[plano(c.dir)] || { ...c, clubs: [] }).clubs.push(club);
   const filas = Object.values(vistos).map(c => ({ ...c, s: sitio(c.dir) })), orden = f => !f.s ? 0 : f.s.e === 'dudoso' ? 1 : 2; filas.sort((a, b) => orden(a) - orden(b));
   const dudas = filas.filter(f => orden(f) < 2).length;
   listar(filas.map(f => ({ titulo: f.clubs.join(' / '), pie: f.campo + ' · ' + f.dir, clase: orden(f) < 2 ? 'duda' : 'bien', accion: () => fijar(f, eq) })));
-  panel(crear('h2', { textContent: 'Campos del grupo' }), pista(dudas ? dudas + ' por revisar. Tócalos y marca el sitio en la foto aérea.' : 'Todos localizados. Toca uno para comprobarlo o corregirlo.'), crear('div', { className: 'fila' }, boton('Ver partidos', () => verPartidos(true), 'ir')));
-  $('partidos').setAttribute('aria-expanded', true); $('lista').scrollTop = 0;
+  panel(crear('h2', { textContent: nuevo ? eq.nombre + ' ya está en Favoritos' : 'Campos del grupo' }), pista(dudas ? dudas + ' por revisar. Tócalos y marca el sitio en la foto aérea.' : 'Todos localizados. Toca uno para comprobarlo o corregirlo.'), crear('div', { className: 'fila' }, boton('Ver partidos', () => verPartidos(true), 'ir')));
+  marcar('partidos'); $('lista').scrollTop = 0;
 }
 function verQuitar(eq) {
-  listar([]); $('partidos').setAttribute('aria-expanded', true);
-  panel(pista('¿Quitar ' + eq.nombre + ' de este móvil? Los campos corregidos se conservan.'), crear('div', { className: 'fila' }, boton('Cancelar', () => verPartidos(true)), boton('Quitar', () => { equipos = equipos.filter(e => e !== eq); escribir('gps3d-equipos', equipos); elegido = 'javea'; escribir('gps3d-equipo', elegido); verPartidos(true); }, 'fin')));
+  listar([]); marcar('partidos');
+  panel(pista('¿Quitar ' + eq.nombre + ' de favoritos? Los campos corregidos se conservan.'), crear('div', { className: 'fila' }, boton('Cancelar', () => verPartidos(true)), boton('Quitar', () => { equipos = equipos.filter(e => e !== eq); escribir('gps3d-equipos', equipos); elegido = 'javea'; escribir('gps3d-equipo', elegido); verPartidos(true); }, 'fin')));
 }
 /* Marcar un campo a mano sobre la foto aérea */
 let fijando = null;
@@ -567,6 +569,7 @@ async function fijar(f, eq) {
 function soltar() { const { eq, sat } = fijando; fijando = null; document.body.classList.remove('fijando'); ver('fijar', false); vista(sat, true); siguiendo = true; recolocar = true; verCampos(eq); }
 $('fijarNo').onclick = soltar;
 $('fijarSi').onclick = () => { const c = mapa.getCenter(); sitios[plano(fijando.f.dir)] = { c: [+c.lng.toFixed(6), +c.lat.toFixed(6)], e: 'manual' }; escribir('gps3d-campos', sitios); soltar(); };
+$('buscarEquipo').onclick = () => { $('q').blur(); if ($('buscarEquipo').getAttribute('aria-expanded') === 'true') listar([]); else { $('q').value = ''; verDescarga(); } };
 $('partidos').onclick = () => { $('q').blur(); verPartidos($('partidos').getAttribute('aria-expanded') !== 'true'); };
 $('q').onfocus = () => { if (!$('q').value) listar(recientes()); };
 $('q').oninput = () => { if (!$('q').value) listar(recientes()); };
@@ -590,7 +593,7 @@ function elegir(l) {
   if (!l.c) return aviso('Este campo no está situado. Pulsa "Revisar campos" y márcalo en el mapa.');
   const dudoso = l.e === 'dudoso'; l = { n: l.n, s: l.s, c: l.c }; $('q').value = '';
   if (!pos) return aviso('Todavía no tengo tu posición. Activa el GPS y vuelve a tocar el destino.');
-  destino = l; guardar(l); $('q').blur(); listar([]); $('partidos').setAttribute('aria-expanded', false); previa(); if (dudoso) aviso('Punto aproximado: revisa este campo antes de salir.', 8);
+  destino = l; guardar(l); $('q').blur(); listar([]); marcar(); previa(); if (dudoso) aviso('Punto aproximado: revisa este campo antes de salir.', 8);
 }
 
 /* ---------- Ruta ---------- */
