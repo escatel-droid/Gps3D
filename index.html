@@ -25,9 +25,15 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
 #buscar form{display:flex}
 #q{flex:1;height:56px;border:0;padding:0 16px;background:none;outline-offset:-3px!important}
 #buscar form button{width:88px;background:var(--azul);color:#fff;border-radius:0;font-weight:600}
-#equipos{display:flex}#equipos button+button{border-left:1px solid var(--linea)}
-#equipos button{flex:1;min-height:46px;border-radius:0;border-top:1px solid var(--linea);background:#fff;color:var(--rojo);font-weight:600}
+#equipos{display:flex;border-top:1px solid var(--linea)}
+#equipos button{min-height:54px;border-radius:0;background:#fff;color:var(--rojo);font-weight:600;padding:4px 10px;line-height:1.15}
 #equipos button[aria-expanded=true]{background:var(--rojo);color:#fff}
+#buscarEquipo{flex:0 0 96px;font-size:15px}
+#favoritos{flex:1;display:flex;overflow-x:auto}
+#favoritos button{flex:1 0 auto;max-width:210px;border-left:1px solid var(--linea);font-size:16px}
+#favoritos button:only-child{max-width:none}
+#favoritos button span,#favoritos button small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#favoritos small{font-size:13px;font-weight:500;opacity:.85}
 #lista .proximo{background:#fdeeee}#lista .fuera::before{content:'Fuera';float:right;margin-left:8px;padding:2px 8px;border-radius:8px;background:var(--rojo);color:#fff;font-size:13px;font-weight:600}
 #lista .casa::before{content:'Casa';float:right;margin-left:8px;padding:2px 8px;border-radius:8px;background:#e8eef6;font-size:13px;font-weight:600}
 #lista{max-height:46vh;overflow:auto}
@@ -77,7 +83,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
 @media(max-height:500px) and (orientation:landscape){
   .caja{left:calc(8px + env(safe-area-inset-left,0px));right:auto;margin:0;width:clamp(230px,33vw,300px);border-radius:12px}
   #buscar,#giro{top:calc(8px + var(--arriba))}#buscar{max-height:calc(100% - 16px)}#fijar{bottom:8px;padding:8px 10px}#fijar p{font-size:13px;margin:4px 0}#panel{padding:8px 10px}
-  #q{height:46px;padding:0 12px}#buscar form button{width:72px;font-size:15px}#lista{max-height:calc(100vh - 122px)}#equipos button{min-height:40px;font-size:15px}
+  #q{height:46px;padding:0 12px}#buscar form button{width:72px;font-size:15px}#lista{max-height:calc(100vh - 122px)}#equipos button{min-height:46px;padding:2px 8px}#buscarEquipo{flex-basis:78px;font-size:14px}#favoritos button{font-size:15px}
   #giro{padding:8px 10px;gap:8px}#giro svg{width:36px;height:36px}#dist{font-size:23px}
   #texto{font-size:14px;margin-top:2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   #pie{bottom:calc(8px + var(--abajo));padding:8px 10px}#resumen{font-size:18px}#detalle{font-size:14px}
@@ -94,7 +100,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
 
 <div id="buscar" class="caja">
   <form id="form"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="¿A dónde vas?" aria-label="Destino"><button>Buscar</button></form>
-  <div id="equipos"><button id="buscarEquipo" type="button" aria-expanded="false">Buscar equipo</button><button id="partidos" type="button" aria-expanded="false">★ Favoritos</button></div>
+  <div id="equipos"><button id="buscarEquipo" type="button" aria-expanded="false">Buscar equipo</button><div id="favoritos" aria-label="Equipos favoritos"></div></div>
   <div id="panel" hidden></div>
   <input id="archivo" type="file" accept="application/pdf,.pdf" hidden>
   <div id="lista"></div>
@@ -274,12 +280,14 @@ function cuadro() {
   recolocar = false;
   if (siguiendo && modo !== 'previa') camara();
 }
-let recolocar = false;
+let recolocar = false, cruce = null;
 const apaisado = () => innerWidth > innerHeight && innerHeight <= 500;
 addEventListener('resize', () => { recolocar = true; });
 function camara() {
   const nav = modo === 'navegando', v = pos ? pos.vel * 3.6 : 0;
-  const zoomMeta = nav ? (v > 90 ? 15.4 : v > 50 ? 16.2 : 17) : 16.2;
+  // Al acercarse a un giro, salida o rotonda se aproxima; al pasarlo, vuelve a alejarse
+  const enCruce = nav && cruce && cruce.falta <= Math.max(120, v / 3.6 * 9);
+  const zoomMeta = nav ? (enCruce ? (v > 70 ? 16.9 : 18) - (apaisado() ? .5 : 0) : v > 90 ? 15.4 : v > 50 ? 16.2 : 17) : 16.2;
   const z = mapa.getZoom(), zoom = Math.abs(zoomMeta - z) > 2 ? zoomMeta : z + (zoomMeta - z) * .04;
   mapa.jumpTo({ center: visto.p, bearing: nav ? visto.r : mapa.getBearing(), pitch: 60, zoom, padding: { top: nav ? innerHeight * (apaisado() ? .3 : .4) : 0, bottom: 0, left: apaisado() ? $('pie').offsetWidth || $('buscar').offsetWidth : 0, right: 0 } });
 }
@@ -312,7 +320,7 @@ if ('geolocation' in navigator) navigator.geolocation.watchPosition(g => {
 const CLAVE = 'gps3d-recientes';
 function recientes() { try { return JSON.parse(localStorage.getItem(CLAVE)) || []; } catch { return []; } }
 function guardar(l) { try { localStorage.setItem(CLAVE, JSON.stringify([l, ...recientes().filter(x => x.n !== l.n || x.s !== l.s)].slice(0, 6))); } catch {} }
-function marcar(id) { for (const b of ['buscarEquipo', 'partidos']) $(b).setAttribute('aria-expanded', b === id); }
+function marcar(id) { $('buscarEquipo').setAttribute('aria-expanded', id === 'buscarEquipo'); for (const b of $('favoritos').children) b.setAttribute('aria-expanded', id === 'partidos' && b.dataset.id === elegido); const a = $('favoritos').querySelector('[aria-expanded=true]'); if (a) $('favoritos').scrollLeft = a.offsetLeft - $('favoritos').offsetLeft - 24; }
 function listar(lugares, vacio) {
   if (!$('panel').hidden) panel();
   marcar();
@@ -392,7 +400,16 @@ const REVISADOS = Object.fromEntries([
   ['olimpic', 'Avda. de La Murta, s/n, 46800, Xàtiva, (Valencia)'], ['alberic', 'Avda. La Marquesa, s/n, 46260, Alberic, (Valencia)']
 ].map(([k, d]) => [plano(d), { c: CAMPOS[k][3], e: 'ok' }]));
 let equipos = leer('gps3d-equipos', []), sitios = leer('gps3d-campos', {}), elegido = leer('gps3d-equipo', 'javea'), conJavea = leer('gps3d-javea', 'si') !== 'no';
-const favoritos = () => [...(conJavea ? [['javea', 'C.D.F. Jávea · Lliga Comunitat']] : []), ...equipos.map(e => [e.id, e.nombre + ' · ' + e.liga])];
+const favoritos = () => [...(conJavea ? [['javea', 'C.D.F. Jávea', 'Lliga Comunitat']] : []), ...equipos.map(e => [e.id, e.nombre, e.liga])];
+// "Tercera FFCV Juvenil, Grup - 18" pasa a "Tercera Juvenil · G18"
+const ligaCorta = l => limpio(l.replace(/\bFFCV\b/, '').replace(/\s*,?\s*Grup\s*-\s*/, ' · G'));
+function pintarFavoritos() {
+  const l = favoritos();
+  $('favoritos').replaceChildren(...(l.length ? l : [['', '★ Favoritos', 'Ninguno todavía']]).map(([id, nombre, liga]) => {
+    const b = boton('', () => { $('q').blur(); if (b.getAttribute('aria-expanded') === 'true' && $('panel').querySelector('.partidos')) return verPartidos(false); if (id) { elegido = id; escribir('gps3d-equipo', id); } verPartidos(true); });
+    b.dataset.id = id; b.append(crear('span', { textContent: id ? '★ ' + nombre : nombre }), crear('small', { textContent: id ? ligaCorta(liga) : liga })); return b;
+  }));
+}
 const sitio = dir => sitios[plano(dir)] || REVISADOS[plano(dir)];
 
 /* Lectura del PDF de la FFCV, dentro del propio móvil */
@@ -504,7 +521,7 @@ const pista = t => crear('p', { textContent: t });
 
 function verPartidos(abrir) {
   if (!abrir) { panel(); return listar([]); }
-  $('q').value = '';
+  pintarFavoritos(); $('q').value = '';
   const favs = favoritos();
   if (!favs.length) { listar([]); panel(pista('Todavía no tienes equipos favoritos.'), crear('div', { className: 'fila' }, boton('Buscar equipo', verDescarga, 'ir'))); return marcar('partidos'); }
   if (!favs.some(f => f[0] === elegido)) elegido = favs[0][0];
@@ -512,9 +529,7 @@ function verPartidos(abrir) {
   listar(proximos.map((p, i) => ({ n: p.campo, s: p.dir, c: p.c, dir: p.dir, e: p.e,
     titulo: new Date(p.f + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + p.rival,
     pie: 'Jornada ' + p.j + ' · ' + p.campo + (p.e === 'ok' || p.e === 'manual' ? '' : ' · campo por revisar'), clase: (p.casa ? 'casa' : 'fuera') + (i ? '' : ' proximo') })), 'No quedan partidos en el calendario.');
-  const [et, sel] = desplegable('equipo', 'Equipo favorito', favs, elegido);
-  sel.onchange = () => { elegido = sel.value; escribir('gps3d-equipo', elegido); verPartidos(true); };
-  const hijos = [et, sel];
+  const fav = favs.find(f => f[0] === elegido), hijos = [crear('h2', { className: 'partidos', textContent: fav[1] }), pista(fav[2])];
   const acciones = crear('div', { className: 'fila' }); hijos.push(acciones);
   if (eq) {
     const dudas = new Set(Object.values(eq.clubes).map(c => c.dir).filter(d => { const s = sitio(d); return !s || s.e === 'dudoso'; })).size;
@@ -548,7 +563,7 @@ $('archivo').onchange = async () => {
 async function guardarEquipo(g, nombre) {
   const eq = { id: plano(g.liga + ' ' + g.temporada + ' ' + nombre), nombre, liga: g.liga, partidos: g.partidos.filter(p => p[2] === nombre || p[3] === nombre).map(([f, j, a, b]) => [f, j, a === nombre ? b : a, a === nombre ? 1 : 0]), clubes: g.clubes };
   equipos = [...equipos.filter(e => e.id !== eq.id), eq]; if (!escribir('gps3d-equipos', equipos)) return;
-  elegido = eq.id; escribir('gps3d-equipo', elegido);
+  elegido = eq.id; escribir('gps3d-equipo', elegido); pintarFavoritos();
   const t = pista('Buscando los campos en el mapa…'); panel(crear('h2', { textContent: nombre }), t);
   await situarEquipo(eq, (i, n) => { t.textContent = 'Buscando los campos en el mapa: ' + i + ' de ' + n; });
   if (t.isConnected) verCampos(eq, true);
@@ -580,7 +595,7 @@ function soltar() { const { eq, sat } = fijando; fijando = null; document.body.c
 $('fijarNo').onclick = soltar;
 $('fijarSi').onclick = () => { const c = mapa.getCenter(); sitios[plano(fijando.f.dir)] = { c: [+c.lng.toFixed(6), +c.lat.toFixed(6)], e: 'manual' }; escribir('gps3d-campos', sitios); soltar(); };
 $('buscarEquipo').onclick = () => { $('q').blur(); if ($('buscarEquipo').getAttribute('aria-expanded') === 'true') listar([]); else { $('q').value = ''; verDescarga(); } };
-$('partidos').onclick = () => { $('q').blur(); verPartidos($('partidos').getAttribute('aria-expanded') !== 'true'); };
+pintarFavoritos();
 $('q').onfocus = () => { if (!$('q').value) listar(recientes()); };
 $('q').oninput = () => { if (!$('q').value) listar(recientes()); };
 $('form').onsubmit = async ev => {
@@ -651,7 +666,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && mo
 
 function iniciar(simulada) {
   if (!ruta) return;
-  modo = 'navegando'; sim = simulada; siguiendo = true; avance = 0; indice = 0; fuera = 0; dichos = new Set();
+  modo = 'navegando'; sim = simulada; siguiendo = true; avance = 0; indice = 0; fuera = 0; cruce = null; dichos = new Set();
   document.body.classList.add('nav'); ver('buscar', false); ver('giro', true); ver('previa', false); ver('marcha', true); ver('vel', true);
   mapa.stop(); pantallaEncendida(); decir(ruta.pasos[0].voz); dichos.add('0c');
   if (sim) {
@@ -675,6 +690,7 @@ function navegar() {
   const P = ruta.pasos; let k = P.findIndex(s => s.m > avance + 8); if (k < 0) k = P.length - 1;
   const sig = P[k], act = P[Math.max(0, k - 1)], falta = Math.max(0, sig.m - avance);
   const tramo = sig.m - act.m, resto = sig.resto + (tramo > 0 ? act.t * Math.min(1, falta / tramo) : 0);
+  cruce = [7, 8, 17, 22].includes(sig.tipo) ? null : { falta };
   $('dist').textContent = falta < 15 ? 'Ahora' : fDist(falta); $('texto').textContent = sig.texto; flecha(sig.tipo);
   $('resumen').textContent = 'Llegada ' + llegada(resto); $('detalle').textContent = fTiempo(resto) + ' · ' + fDist(ruta.total - avance) + ' · ' + destino.n;
 
@@ -687,7 +703,7 @@ function navegar() {
   if (ruta.total - avance < 25) { const n = destino.n, yaDicho = dichos.has(P.length - 1 + 'c'); terminar(yaDicho); aviso('Has llegado a ' + n, 10); if (!yaDicho) decir('Has llegado a tu destino'); }
 }
 async function recalcular() {
-  $('dist').textContent = 'Recalculando'; $('texto').textContent = 'Sigue por la vía actual'; flecha(8);
+  cruce = null; $('dist').textContent = 'Recalculando'; $('texto').textContent = 'Sigue por la vía actual'; flecha(8);
   try {
     let r; try { r = await calcular(pos.vel > 3); } catch { r = null; if (modo === 'navegando') { await new Promise(s => setTimeout(s, 1200)); if (modo === 'navegando') r = await calcular(false); } }
     if (!r || modo !== 'navegando') return;
