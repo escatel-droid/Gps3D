@@ -25,6 +25,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
 #buscar form{display:flex}
 #q{flex:1;height:56px;border:0;padding:0 16px;background:none;outline-offset:-3px!important}
 #buscar form button{width:88px;background:var(--azul);color:#fff;border-radius:0;font-weight:600}
+#partidos{display:block;width:100%;min-height:46px;border-radius:0;border-top:1px solid var(--linea);background:#fff;color:var(--rojo);font-weight:600}
+#partidos[aria-expanded=true]{background:var(--rojo);color:#fff}
+#lista .proximo{background:#fdeeee}#lista .fuera::before{content:'Fuera';float:right;margin-left:8px;padding:2px 8px;border-radius:8px;background:var(--rojo);color:#fff;font-size:13px;font-weight:600}
+#lista .casa::before{content:'Casa';float:right;margin-left:8px;padding:2px 8px;border-radius:8px;background:#e8eef6;font-size:13px;font-weight:600}
 #lista{max-height:46vh;overflow:auto}
 #lista button{display:block;width:100%;text-align:left;background:none;border-top:1px solid var(--linea);border-radius:0;padding:10px 16px}
 #lista small{display:block;color:var(--gris);font-size:14px}
@@ -33,7 +37,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
 #giro svg{width:58px;height:58px;flex:none}
 #dist{font-size:32px;font-weight:750;line-height:1.05}
 #texto{font-size:18px;line-height:1.25;margin-top:4px}
-#pie{bottom:calc(26px + var(--abajo));padding:14px 16px}
+#pie{bottom:calc(40px + var(--abajo));padding:14px 16px}
 #resumen{font-size:24px;font-weight:700;line-height:1.2}
 #detalle{color:var(--gris);font-size:16px}
 .fila{display:flex;gap:10px;margin-top:12px}
@@ -42,14 +46,35 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
 .fila .fin{background:var(--rojo);color:#fff}
 #peajes{display:flex;gap:10px;align-items:center;min-height:44px}
 #peajes input{width:22px;height:22px;accent-color:var(--azul)}
-#lado{position:fixed;right:10px;bottom:calc(230px + var(--abajo));display:grid;gap:10px;z-index:1}
+#lado{position:fixed;right:10px;bottom:calc(var(--pie,0px) + 52px + var(--abajo));display:grid;gap:10px;z-index:1}
 #lado button{min-width:64px;padding:0 12px;background:#fff;box-shadow:0 2px 10px #0003;font-weight:600;font-size:15px}
-#vel{position:fixed;left:10px;bottom:calc(230px + var(--abajo));width:74px;height:74px;border-radius:50%;background:#fff;
+#opciones{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px}
+#calle{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:#e8eef6;color:var(--azul);font-weight:600;text-decoration:none;white-space:nowrap}
+#vista{display:flex;justify-self:end;background:#fff;border-radius:12px;box-shadow:0 2px 10px #0003;overflow:hidden}
+#lado #vista button{border-radius:0;box-shadow:none;min-width:52px}#lado #vista [aria-pressed=true]{background:var(--azul);color:#fff}
+#lado>button{justify-self:end}
+#lado .off{background:#52637a;color:#fff}
+#vel{position:fixed;left:10px;bottom:calc(var(--pie,0px) + 52px + var(--abajo));width:74px;height:74px;border-radius:50%;background:#fff;
   box-shadow:0 2px 10px #0003;display:grid;place-content:center;text-align:center;font-size:28px;font-weight:750;line-height:1;z-index:1}
 #vel small{font-size:13px;font-weight:500;color:var(--gris)}
 #aviso{position:fixed;left:20px;right:20px;top:calc(140px + var(--arriba));max-width:480px;margin:auto;background:var(--tinta);color:#fff;border-radius:12px;padding:12px 16px;z-index:3;font-size:16px}
 .coche{width:46px;height:46px}
-@media(max-height:500px){.caja{right:auto;margin:0;width:46vw}#lado,#vel{bottom:calc(30px + var(--abajo))}#vel{left:calc(46vw + 24px)}}
+.nav #pie{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center;padding:10px 12px 10px 16px}
+.nav #resumen{grid-area:1/1}.nav #detalle{grid-area:2/1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav #marcha{grid-area:1/2/3/3;margin:0}.nav #marcha button{padding:0 16px}
+@media(max-height:500px) and (orientation:landscape){
+  .caja{left:calc(8px + env(safe-area-inset-left,0px));right:auto;margin:0;width:clamp(230px,33vw,300px);border-radius:12px}
+  #buscar,#giro{top:calc(8px + var(--arriba))}
+  #q{height:46px;padding:0 12px}#buscar form button{width:72px;font-size:15px}#lista{max-height:calc(100vh - 122px)}#partidos{min-height:40px;font-size:15px}
+  #giro{padding:8px 10px;gap:8px}#giro svg{width:36px;height:36px}#dist{font-size:23px}
+  #texto{font-size:14px;margin-top:2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  #pie{bottom:calc(8px + var(--abajo));padding:8px 10px}#resumen{font-size:18px}#detalle{font-size:14px}
+  .fila{gap:6px;margin-top:4px}.fila button{font-size:14px;padding:0 4px}#peajes{font-size:15px}
+  .nav #pie{padding:6px 6px 6px 10px;column-gap:6px}.nav #resumen{font-size:16px}.nav #detalle{font-size:13px}.nav #marcha button{padding:0 10px}
+  #lado{bottom:calc(44px + var(--abajo));gap:8px}#opciones{margin-top:0}#calle{min-height:40px;padding:0 10px;font-size:14px}
+  #vel,.nav #vel{width:58px;height:58px;font-size:21px;left:auto;right:10px;bottom:auto;top:calc(8px + var(--arriba))}#vel small{font-size:11px}
+  #aviso{left:auto;right:84px;top:8px;margin:0;max-width:44vw;font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -57,6 +82,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
 
 <div id="buscar" class="caja">
   <form id="form"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="¿A dónde vas?" aria-label="Destino"><button>Buscar</button></form>
+  <button id="partidos" type="button" aria-expanded="false">Partidos del Jávea</button>
   <div id="lista"></div>
 </div>
 
@@ -68,14 +94,15 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
 <div id="aviso" role="status" hidden></div>
 <div id="vel" hidden><span id="kmh">0</span><small>km/h</small></div>
 <div id="lado">
-  <button id="voz" aria-pressed="true">Voz sí</button>
+  <div id="vista" role="group" aria-label="Tipo de mapa"><button id="v3d" aria-pressed="true">3D</button><button id="vsat" aria-pressed="false">Satélite</button></div>
+  <button id="voz" aria-pressed="true">Voz activada</button>
   <button id="centrar">Centrar</button>
 </div>
 
 <div id="pie" class="caja" hidden>
   <div id="resumen"></div><div id="detalle"></div>
   <div id="previa">
-    <label id="peajes"><input id="sinpeaje" type="checkbox"> Evitar peajes</label>
+    <div id="opciones"><label id="peajes"><input id="sinpeaje" type="checkbox"> Evitar peajes</label><a id="calle" target="_blank" rel="noopener">Ver calle</a></div>
     <div class="fila"><button id="cancelar">Cancelar</button><button id="simular">Simular</button><button id="ir" class="ir">Iniciar</button></div>
   </div>
   <div id="marcha" class="fila" hidden><button id="fin" class="fin">Terminar</button></div>
@@ -87,6 +114,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
 /* ---------- Servicios (se pueden cambiar aquí) ---------- */
 const ESTILO = 'https://tiles.openfreemap.org/styles/liberty';
 const RUTAS = 'https://valhalla1.openstreetmap.de/route';
+const FOTOS = 'https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix={z}&tilerow={y}&tilecol={x}';
 const LUGARES = 'https://photon.komoot.io/api/';
 
 const $ = id => document.getElementById(id);
@@ -142,13 +170,31 @@ function aviso(t, seg = 6) {
   $('aviso').textContent = t; ver('aviso', true); clearTimeout(relojAviso);
   if (seg) relojAviso = setTimeout(() => ver('aviso', false), seg * 1000);
 }
-function decir(t) {
-  if (!conVoz || !('speechSynthesis' in window) || !t) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(t); u.lang = 'es-ES';
-  const v = speechSynthesis.getVoices().find(v => /^es[-_]ES/i.test(v.lang)); if (v) u.voice = v;
-  speechSynthesis.speak(u);
+/* Voz: algunos móviles pierden la primera frase, así que se comprueba y se reintenta */
+let frase = null, turno = 0;
+function decir(t, intento = 0) {
+  if (!conVoz || !t) return;
+  if (!('speechSynthesis' in window)) { if (!intento) aviso('Este navegador no tiene voz. Prueba con Chrome.'); return; }
+  const n = ++turno, S = speechSynthesis, ocupada = S.speaking || S.pending;
+  if (ocupada) S.cancel();
+  setTimeout(() => {
+    if (n !== turno || !conVoz) return;
+    let empezo = false;
+    frase = new SpeechSynthesisUtterance(t); frase.lang = 'es-ES';
+    const V = S.getVoices(), v = V.find(v => /^es[-_]ES/i.test(v.lang)) || V.find(v => /^es/i.test(v.lang)); if (v) frase.voice = v;
+    frase.onstart = frase.onend = () => { empezo = true; };
+    S.resume(); S.speak(frase);
+    setTimeout(() => {
+      if (empezo || n !== turno || !conVoz) return;
+      if (intento < 2) { S.cancel(); decir(t, intento + 1); }
+      else aviso('La voz no responde. Sube el volumen multimedia o toca el botón Voz.');
+    }, 1800);
+  }, ocupada || intento ? 200 : 0);
 }
+function callar() { turno++; if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
+// El servidor escribe "la salida 4.º"; se cambia por "la 4.ª salida"
+const pulir = t => (t || '').replace(/la salida (\d+)\.?[ºª°]/g, 'la $1.ª salida');
 
 /* ---------- Mapa ---------- */
 const mapa = new maplibregl.Map({ container: 'mapa', style: ESTILO, center: [-3.7038, 40.4168], zoom: 15.5, pitch: 60, maxPitch: 75, attributionControl: { compact: true } });
@@ -161,8 +207,24 @@ const listo = new Promise(ok => mapa.on('load', () => {
   // Si el estilo no trae edificios 3D, se añaden
   if (!capas.some(c => c.type === 'fill-extrusion') && mapa.getSource('openmaptiles'))
     mapa.addLayer({ id: 'edificios', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14, paint: { 'fill-extrusion-color': '#d9d6cf', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': .85 } });
+  // Foto aérea: tapa el mapa base, pero queda debajo de la ruta y los nombres
+  mapa.addSource('fotos', { type: 'raster', tiles: [FOTOS], tileSize: 256, maxzoom: 19, bounds: [-18.4, 27.5, 4.5, 44], attribution: 'PNOA CC-BY 4.0 scne.es' });
+  mapa.addLayer({ id: 'fotos', type: 'raster', source: 'fotos', layout: { visibility: 'none' } }, 'ruta-borde');
   ok();
 }));
+let satelite = false, falloFotos = false;
+try { satelite = localStorage.getItem('gps3d-vista') === 'sat'; } catch {}
+function vista(sat) {
+  satelite = sat; falloFotos = false;
+  $('v3d').setAttribute('aria-pressed', !sat); $('vsat').setAttribute('aria-pressed', sat);
+  try { localStorage.setItem('gps3d-vista', sat ? 'sat' : '3d'); } catch {}
+  listo.then(() => {
+    mapa.setLayoutProperty('fotos', 'visibility', satelite ? 'visible' : 'none');
+    for (const c of mapa.getStyle().layers) if (c.type === 'fill-extrusion') mapa.setLayoutProperty(c.id, 'visibility', satelite ? 'none' : 'visible');
+  });
+}
+mapa.on('error', e => { if (e.sourceId === 'fotos' && satelite && !falloFotos) { falloFotos = true; aviso('No se cargan algunas fotos aéreas. Puedes volver a la vista 3D.'); } });
+new ResizeObserver(() => document.documentElement.style.setProperty('--pie', $('pie').offsetHeight + 'px')).observe($('pie'));
 function pintarRuta() {
   listo.then(() => mapa.getSource('ruta').setData({ type: 'FeatureCollection', features: ruta ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ruta.linea } }] : [] }));
 }
@@ -193,11 +255,13 @@ function cuadro() {
   if (siguiendo && modo !== 'previa') camara();
 }
 let recolocar = false;
+const apaisado = () => innerWidth > innerHeight && innerHeight <= 500;
+addEventListener('resize', () => { recolocar = true; });
 function camara() {
   const nav = modo === 'navegando', v = pos ? pos.vel * 3.6 : 0;
   const zoomMeta = nav ? (v > 90 ? 15.4 : v > 50 ? 16.2 : 17) : 16.2;
   const z = mapa.getZoom(), zoom = Math.abs(zoomMeta - z) > 2 ? zoomMeta : z + (zoomMeta - z) * .04;
-  mapa.jumpTo({ center: visto.p, bearing: nav ? visto.r : mapa.getBearing(), pitch: 60, zoom, padding: { top: nav ? innerHeight * .4 : 0, bottom: 0, left: 0, right: 0 } });
+  mapa.jumpTo({ center: visto.p, bearing: nav ? visto.r : mapa.getBearing(), pitch: 60, zoom, padding: { top: nav ? innerHeight * (apaisado() ? .3 : .4) : 0, bottom: 0, left: apaisado() ? $('pie').offsetWidth || $('buscar').offsetWidth : 0, right: 0 } });
 }
 requestAnimationFrame(cuadro);
 
@@ -229,13 +293,56 @@ const CLAVE = 'gps3d-recientes';
 function recientes() { try { return JSON.parse(localStorage.getItem(CLAVE)) || []; } catch { return []; } }
 function guardar(l) { try { localStorage.setItem(CLAVE, JSON.stringify([l, ...recientes().filter(x => x.n !== l.n || x.s !== l.s)].slice(0, 6))); } catch {} }
 function listar(lugares, vacio) {
+  $('partidos').setAttribute('aria-expanded', !!(lugares[0] && lugares[0].titulo));
   $('lista').replaceChildren(...lugares.map(l => {
     const b = document.createElement('button'), s = document.createElement('small');
-    b.type = 'button'; b.textContent = l.n; s.textContent = l.s; b.append(s);
-    b.onclick = () => elegir(l); return b;
+    b.type = 'button'; b.textContent = l.titulo || l.n; s.textContent = l.pie || l.s; b.append(s); if (l.clase) b.className = l.clase;
+    b.onclick = () => elegir({ n: l.n, s: l.s, c: l.c }); return b;
   }));
   if (!lugares.length && vacio) { const p = document.createElement('p'); p.textContent = vacio; $('lista').append(p); }
 }
+/* ---------- Partidos del C.D.F. Jávea ----------
+   Fuente: calendario oficial FFCV, Lliga Comunitat Grup Sud 2026-2027.
+   Cada campo lleva el punto de acceso en coche [longitud, latitud]. */
+const CAMPOS = {
+  javea: ['C.D.F. Jávea', "Camp d'Esports Mpal. de Jávea", 'Carrer del Molí de la Safranera, 4, Jávea', [.1642, 38.78385]],
+  benidorm: ['C.F. Benidorm', 'Estadio Guillermo Amor', 'Avda. Ciudad Deportiva, 21, Benidorm', [-.13835, 38.54677]],
+  santapola: ['Santa Pola C.F.', 'Estadio Manolo Maciá', 'Av. Albacete, 10, Santa Pola', [-.5649, 38.19428]],
+  alzira: ['U.D. Alzira', 'Estadio Luis Suñer Picó', 'Carrer de la U.D. Alzira, 1, Alzira', [-.4314, 39.1668]],
+  thader: ['C.D. Thader', 'Campo Mpal. de Rojales', 'P.º de Bo Astrom, Rojales', [-.71625, 38.08439]],
+  calpe: ['C.F.U.D. Calpe', 'Campo Mpal. de Calpe', 'Av. Casanova, 4, Calpe', [.0499, 38.6462]],
+  redovan: ['F.B. Redován C.F.', 'Campo Antonio Pascual Gil', 'Diseminado Los Cuartos, 77, Redován', [-.9199, 38.11465]],
+  tavernes: ['C.F.U.E. Tavernes', 'Poliesportiu Mpal. de Tavernes', 'Carrer Metge Paco Valiente, Tavernes de la Valldigna', [-.26242, 39.06961]],
+  beniganim: ['Benigànim C.F.', 'Campo Mpal. de Benigànim', 'Camino de la Suerte, 21, Benigànim', [-.4493, 38.94401]],
+  independiente: ['C.F. Independiente Alicante', 'Campo Antonio Solana (anexo)', 'Calle Barítono Paco Latorre, 6, Alicante', [-.4874, 38.37929]],
+  gandia: ['C.F. Gandia', 'Estadi Guillermo Olagüe', 'Avda. dels Esports, Gandia', [-.1744, 38.96995]],
+  ibense: ['U.D. Rayo Ibense', 'Estadio Francisco Vilaplana Mariel', 'Calle Sevilla, 6, Ibi', [-.59105, 38.61696]],
+  almoradi: ['C.D. Almoradí', 'Estadio Mpal. Sadrián', 'C. Gaviotas, 1, Almoradí', [-.79335, 38.11552]],
+  novelda: ['Novelda Unión C.F.', 'Campo La Magdalena', 'Av. Pérez Galdós, 7, Novelda', [-.7569, 38.38716]],
+  olimpic: ['C.D. Olímpic', 'Campo La Murta', 'Avda. de La Murta, Xàtiva', [-.5171, 38.99206]],
+  alberic: ['C.E. Alberic', 'Estadio Manolo Sanchis', 'Avda. La Marquesa, Alberic', [-.5295, 39.11921]]
+};
+// Fecha, rival y 1 si se juega en casa. Si cambia un partido, basta con editar su línea.
+const PARTIDOS = [
+  ['2026-09-06', 'benidorm', 0], ['2026-09-13', 'santapola', 1], ['2026-09-20', 'alzira', 0], ['2026-09-27', 'thader', 1], ['2026-10-04', 'calpe', 0],
+  ['2026-10-11', 'redovan', 1], ['2026-10-18', 'tavernes', 0], ['2026-10-25', 'beniganim', 1], ['2026-11-01', 'independiente', 1], ['2026-11-08', 'gandia', 0],
+  ['2026-11-15', 'ibense', 1], ['2026-11-22', 'almoradi', 0], ['2026-11-29', 'novelda', 1], ['2026-12-13', 'olimpic', 0], ['2026-12-20', 'alberic', 1],
+  ['2027-01-10', 'benidorm', 1], ['2027-01-17', 'santapola', 0], ['2027-01-24', 'alzira', 1], ['2027-01-31', 'thader', 0], ['2027-02-07', 'calpe', 1],
+  ['2027-02-14', 'redovan', 0], ['2027-02-21', 'tavernes', 1], ['2027-02-28', 'beniganim', 0], ['2027-03-07', 'independiente', 0], ['2027-03-14', 'gandia', 1],
+  ['2027-04-04', 'ibense', 0], ['2027-04-11', 'almoradi', 1], ['2027-04-18', 'novelda', 0], ['2027-04-25', 'olimpic', 1], ['2027-05-09', 'alberic', 0]
+];
+function verPartidos(abrir) {
+  $('partidos').setAttribute('aria-expanded', abrir); if (!abrir) return listar([]);
+  $('q').value = '';
+  const h = new Date(), hoy = h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0');
+  const lista = PARTIDOS.map(([f, rival, casa], i) => ({ f, casa, j: i + 1, rival: CAMPOS[rival], campo: CAMPOS[casa ? 'javea' : rival] })).filter(p => p.f >= hoy);
+  listar(lista.map(p => ({ n: p.campo[1], s: p.campo[2], c: p.campo[3],
+    titulo: new Date(p.f + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + p.rival[0],
+    pie: 'Jornada ' + p.j + ' · ' + p.campo[1] + ' · ' + p.campo[2], clase: (p.casa ? 'casa' : 'fuera') + (p === lista[0] ? ' proximo' : '') })), 'No quedan partidos en el calendario.');
+  if (lista.length) { const a = document.createElement('p'); a.textContent = 'Confirma día, hora y campo en la FFCV antes de salir.'; $('lista').prepend(a); }
+  $('lista').scrollTop = 0;
+}
+$('partidos').onclick = () => { $('q').blur(); verPartidos($('partidos').getAttribute('aria-expanded') !== 'true'); };
 $('q').onfocus = () => { if (!$('q').value) listar(recientes()); };
 $('q').oninput = () => { if (!$('q').value) listar(recientes()); };
 $('form').onsubmit = async ev => {
@@ -255,8 +362,9 @@ $('form').onsubmit = async ev => {
   } catch { listar([], 'No se pudo buscar. Revisa la conexión e inténtalo otra vez.'); }
 };
 function elegir(l) {
+  $('q').value = '';
   if (!pos) return aviso('Todavía no tengo tu posición. Activa el GPS y vuelve a tocar el destino.');
-  destino = l; guardar(l); $('q').blur(); listar([]); previa();
+  destino = l; guardar(l); $('q').blur(); listar([]); $('partidos').setAttribute('aria-expanded', false); previa();
 }
 
 /* ---------- Ruta ---------- */
@@ -275,12 +383,13 @@ async function calcular(conRumbo) {
     const leg = d.trip.legs[0], linea = decodificar(leg.shape), acum = [0];
     for (let i = 1; i < linea.length; i++) acum.push(acum[i - 1] + metros(linea[i - 1], linea[i]));
     let resto = leg.summary.time;
-    const pasos = leg.maneuvers.map(m => { const p = { tipo: m.type, texto: m.instruction, voz: m.verbal_pre_transition_instruction || m.instruction, m: acum[m.begin_shape_index], t: m.time, resto }; resto -= m.time; return p; });
+    const pasos = leg.maneuvers.map(m => { const p = { tipo: m.type, texto: pulir(m.instruction), voz: pulir(m.verbal_pre_transition_instruction || m.instruction), m: acum[m.begin_shape_index], t: m.time, resto }; resto -= m.time; return p; });
     return { linea, acum, pasos, total: acum[acum.length - 1], tiempo: leg.summary.time, peaje: !!leg.summary.has_toll };
   } finally { clearTimeout(t); }
 }
 async function previa() {
   modo = 'previa'; siguiendo = false; ruta = null; pintarRuta();
+  $('calle').href = 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + destino.c[1] + ',' + destino.c[0];
   meta.setLngLat(destino.c).addTo(mapa);
   ver('pie', true); ver('previa', true); ver('marcha', false);
   $('resumen').textContent = 'Calculando ruta…'; $('detalle').textContent = destino.n; $('ir').disabled = $('simular').disabled = true;
@@ -292,7 +401,7 @@ async function previa() {
     $('ir').disabled = $('simular').disabled = false;
     const caja = r.linea.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(r.linea[0], r.linea[0]));
     mapa.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
-    mapa.fitBounds(caja, { padding: { top: 100, bottom: 250, left: 40, right: 40 }, pitch: 0, bearing: 0, duration: 900 });
+    mapa.fitBounds(caja, { padding: apaisado() ? { top: 40, bottom: 30, left: $('pie').offsetWidth + 40, right: 130 } : { top: 160, bottom: $('pie').offsetHeight + 74, left: 40, right: 40 }, pitch: 0, bearing: 0, duration: 900 });
   } catch { if (modo === 'previa') { $('resumen').textContent = 'No se pudo calcular la ruta'; $('detalle').textContent = 'Revisa la conexión o prueba otro destino.'; } }
 }
 $('sinpeaje').onchange = () => { if (modo === 'previa') previa(); };
@@ -304,7 +413,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && mo
 function iniciar(simulada) {
   if (!ruta) return;
   modo = 'navegando'; sim = simulada; siguiendo = true; avance = 0; indice = 0; fuera = 0; dichos = new Set();
-  ver('buscar', false); ver('giro', true); ver('previa', false); ver('marcha', true); ver('vel', true);
+  document.body.classList.add('nav'); ver('buscar', false); ver('giro', true); ver('previa', false); ver('marcha', true); ver('vel', true);
   mapa.stop(); pantallaEncendida(); decir(ruta.pasos[0].voz); dichos.add('0c');
   if (sim) {
     let m = 0; const paso = () => { m = Math.min(ruta.total, m + 14); const q = puntoEn(m); lectura({ lng: q.p[0], lat: q.p[1], rumbo: q.r, vel: 14, prec: 5 }); };
@@ -348,10 +457,10 @@ async function recalcular() {
 }
 function terminar(conservarVoz) {
   peticion++; clearInterval(relojSim); const eraSim = sim; sim = false; modo = 'libre'; ruta = null; destino = null; siguiendo = true;
-  if (conservarVoz !== true && 'speechSynthesis' in window) speechSynthesis.cancel();
+  if (conservarVoz !== true) callar();
   if (bloqueo) { bloqueo.release().catch(() => {}); bloqueo = null; }
   meta.remove(); pintarRuta(); $('q').value = ''; recolocar = true;
-  ver('buscar', true); ver('giro', false); ver('pie', false); ver('vel', false); ver('aviso', false);
+  document.body.classList.remove('nav'); ver('buscar', true); ver('giro', false); ver('pie', false); ver('vel', false); ver('aviso', false);
   if (eraSim) aviso('Simulación terminada.');
 }
 const arco = 'M14 42V24a10 10 0 0 1 10-10h14M30 6l8 8-8 8';
@@ -365,11 +474,16 @@ function flecha(t) {
   $('flecha').setAttribute('d', DIB[d][0]); $('flecha').setAttribute('transform', espejo ? 'matrix(-1 0 0 1 48 0)' : '');
 }
 /* ---------- Botones ---------- */
+$('v3d').onclick = () => vista(false);
+$('vsat').onclick = () => vista(true);
+vista(satelite);
 $('ir').onclick = () => iniciar(false);
 $('simular').onclick = () => iniciar(true);
 $('fin').onclick = $('cancelar').onclick = terminar;
 $('centrar').onclick = () => { if (!pos) return aviso('Buscando tu posición…'); if (modo === 'previa') return mapa.easeTo({ center: [pos.lng, pos.lat], zoom: 16 }); siguiendo = true; recolocar = true; };
-$('voz').onclick = () => { conVoz = !conVoz; $('voz').textContent = conVoz ? 'Voz sí' : 'Voz no'; $('voz').setAttribute('aria-pressed', conVoz); if (conVoz) decir('Voz activada'); else if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+function pintarVoz() { $('voz').textContent = conVoz ? 'Voz activada' : 'Voz apagada'; $('voz').classList.toggle('off', !conVoz); $('voz').setAttribute('aria-pressed', conVoz); }
+$('voz').onclick = () => { conVoz = !conVoz; pintarVoz(); if (conVoz) decir('Voz activada'); else callar(); };
+pintarVoz();
 }
 </script>
 </body>
