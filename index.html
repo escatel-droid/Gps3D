@@ -74,6 +74,13 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
 #lista .duda::before,#lista .bien::before{float:right;margin-left:8px;padding:2px 8px;border-radius:8px;font-size:13px;font-weight:600}
 #lista .duda::before{content:'Revisar';background:#ffe0b2;color:#7a3e00}#lista .bien::before{content:'Localizado';background:#d9f2df;color:#14532d}
 #fijar{bottom:calc(40px + var(--abajo));padding:14px 16px}#fijar small{display:block;color:var(--gris);font-size:14px}#fijar p{margin:8px 0 0;font-size:15px}
+#logo{position:fixed;left:10px;bottom:calc(8px + var(--abajo));height:24px;padding:4px 7px;border-radius:7px;background:#ffffffc7;z-index:1;pointer-events:none}
+#llegada{bottom:calc(40px + var(--abajo));overflow:hidden;z-index:3}
+#llegada figure{position:relative;margin:0;height:min(38vh,280px);background:#dfe5df}#llegadaFoto{width:100%;height:100%;object-fit:cover;display:block}
+#llegadaPunto{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;border-radius:50%;background:var(--rojo);border:3px solid #fff;box-shadow:0 1px 5px #0008}
+#llegada figcaption{position:absolute;right:6px;bottom:6px;padding:1px 6px;border-radius:6px;background:#ffffffd9;font-size:12px}
+#llegadaTexto{padding:12px 16px 14px}#llegadaTexto small{display:block;color:var(--gris);font-size:15px}#llegadaTexto b{display:block;font-size:21px;line-height:1.2}
+#llegadaCalle{flex:2;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:var(--azul);color:#fff;font-weight:600;text-decoration:none}
 #cruz{display:none;position:fixed;left:50%;top:50%;width:44px;height:44px;margin:-22px;z-index:1;pointer-events:none;background:linear-gradient(#c62828,#c62828) center/4px 100% no-repeat,linear-gradient(#c62828,#c62828) center/100% 4px no-repeat;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #fff)}
 .fijando #cruz{display:block}.fijando #buscar,.fijando #lado{display:none}
 .coche{width:46px;height:46px}
@@ -90,6 +97,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
   .fila{gap:6px;margin-top:4px}.fila button{font-size:14px;padding:0 4px}#peajes{font-size:15px}
   .nav #pie{padding:6px 6px 6px 10px;column-gap:6px}.nav #resumen{font-size:16px}.nav #detalle{font-size:13px}.nav #marcha button{padding:0 10px}
   #lado{bottom:calc(44px + var(--abajo));gap:8px}#opciones{margin-top:0}#calle{min-height:40px;padding:0 10px;font-size:14px}
+  #logo{left:calc(clamp(230px,33vw,300px) + 20px + env(safe-area-inset-left,0px));height:22px}
+  #llegada{display:flex;top:8px;bottom:8px;width:min(62vw,560px)}#llegada figure{flex:1.2;height:auto}#llegadaTexto{flex:1;align-self:center;padding:10px 14px}
   #vel,.nav #vel{width:58px;height:58px;font-size:21px;left:auto;right:10px;bottom:auto;top:calc(8px + var(--arriba))}#vel small{font-size:11px}
   #aviso{left:auto;right:84px;top:8px;margin:0;max-width:44vw;font-size:14px}
 }
@@ -111,6 +120,12 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
   <div><div id="dist"></div><div id="texto"></div></div>
 </div>
 
+<img id="logo" alt="Escatel" src="data:image/png;base64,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">
+<div id="llegada" class="caja" role="dialog" aria-labelledby="llegadaNombre" hidden>
+  <figure><img id="llegadaFoto" alt="Foto aérea del destino"><span id="llegadaPunto"></span><figcaption>PNOA CC-BY 4.0 scne.es</figcaption></figure>
+  <div id="llegadaTexto"><small>Has llegado</small><b id="llegadaNombre"></b><small id="llegadaDir"></small>
+  <div class="fila"><button id="llegadaCerrar">Cerrar</button><a id="llegadaCalle" target="_blank" rel="noopener">Ver calle</a></div></div>
+</div>
 <div id="cruz" aria-hidden="true"></div>
 <div id="fijar" class="caja" hidden>
   <b id="campoNombre"></b><small id="campoDir"></small>
@@ -643,7 +658,7 @@ async function calcular(conRumbo) {
 }
 async function previa() {
   modo = 'previa'; siguiendo = false; ruta = null; pintarRuta();
-  $('calle').href = 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + destino.c[1] + ',' + destino.c[0];
+  $('calle').href = enlaceCalle(destino.c);
   meta.setLngLat(destino.c).addTo(mapa);
   ver('pie', true); ver('previa', true); ver('marcha', false);
   $('resumen').textContent = 'Calculando ruta…'; $('detalle').textContent = destino.n; $('ir').disabled = $('simular').disabled = true;
@@ -700,7 +715,7 @@ function navegar() {
   else if (falta <= lejos && falta > cerca * 1.8 && !dichos.has(k + 'l')) {
     dichos.add(k + 'l'); const n = falta >= 950 ? '1 kilómetro' : Math.round(falta / 50) * 50 + ' metros'; decir('En ' + n + ', ' + sig.voz);
   }
-  if (ruta.total - avance < 25) { const n = destino.n, yaDicho = dichos.has(P.length - 1 + 'c'); terminar(yaDicho); aviso('Has llegado a ' + n, 10); if (!yaDicho) decir('Has llegado a tu destino'); }
+  if (ruta.total - avance < 25) { const d = destino, yaDicho = dichos.has(P.length - 1 + 'c'); terminar(yaDicho); fichaLlegada(d); if (!yaDicho) decir('Has llegado a tu destino'); }
 }
 async function recalcular() {
   cruce = null; $('dist').textContent = 'Recalculando'; $('texto').textContent = 'Sigue por la vía actual'; flecha(8);
@@ -710,6 +725,16 @@ async function recalcular() {
     ruta = r; indice = 0; avance = 0; fuera = 0; dichos = new Set(['0c']); pintarRuta(); decir('Ruta recalculada. ' + r.pasos[0].voz);
   } catch { if (modo === 'navegando') aviso('Sin conexión para recalcular. Lo intento de nuevo en unos segundos.'); }
 }
+const enlaceCalle = c => 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + c[1] + ',' + c[0];
+/* Al llegar: foto aérea del destino y acceso a Street View */
+function fichaLlegada(d) {
+  const [x, y] = d.c, ancho = .0021, alto = ancho * .75 * Math.cos(y * RAD);
+  $('llegadaNombre').textContent = d.n; $('llegadaDir').textContent = d.s || ''; $('llegadaCalle').href = enlaceCalle(d.c);
+  const foto = $('llegadaFoto'), marco = foto.parentElement; marco.hidden = false; foto.onerror = () => { marco.hidden = true; };
+  foto.src = 'https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&SRS=EPSG:4326&FORMAT=image/jpeg&WIDTH=880&HEIGHT=660&BBOX=' + [x - ancho, y - alto, x + ancho, y + alto].map(v => v.toFixed(6)).join(',');
+  ver('buscar', false); ver('aviso', false); ver('llegada', true);
+}
+$('llegadaCerrar').onclick = () => { ver('llegada', false); ver('buscar', true); };
 function terminar(conservarVoz) {
   peticion++; clearInterval(relojSim); const eraSim = sim; sim = false; modo = 'libre'; ruta = null; destino = null; siguiendo = true;
   if (conservarVoz !== true) callar();
