@@ -110,7 +110,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb300;outline-offse
 <div id="mapa"></div>
 
 <div id="buscar" class="caja">
-  <form id="form"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="¿A dónde vas?" aria-label="Destino"><button>Buscar</button></form>
+  <form id="form"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Calle, número y pueblo" aria-label="Destino"><button>Buscar</button></form>
   <div id="equipos"><button id="buscarEquipo" type="button" aria-expanded="false">Buscar equipo</button><div id="favoritos" aria-label="Equipos favoritos"></div></div>
   <div id="panel" hidden></div>
   <input id="archivo" type="file" accept="application/pdf,.pdf" hidden>
@@ -518,7 +518,6 @@ function interpretar(paginas) {
 
 /* Situar direcciones: primero el buscador oficial del IGN (CartoCiudad), después Photon */
 const pausa = ms => new Promise(r => setTimeout(r, ms));
-async function pedir(url) { const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw 0; return await r.json(); } finally { clearTimeout(t); } }
 function trocear(dir) {
   const m = dir.match(/^(.*?),?\s*(\d{5}),\s*(.*?),?\s*\(([^()]*)\)\s*$/); if (!m) return null;
   let via = m[1].replace(/\bs\/?n\b\.?/i, '').replace(/[,\s]+$/, ''), num = '';
@@ -531,20 +530,19 @@ function trocear(dir) {
 async function situar(dir) {
   const d = trocear(dir); if (!d) return null;
   const vale = r => r && r.postalCode && r.postalCode.slice(0, 2) === d.cp.slice(0, 2) && (r.postalCode === d.cp || plano(r.muni + ' ' + r.poblacion).includes(plano(d.pueblo))) && d.claves.some(k => plano(r.address).split(' ').includes(k));
-  const CC = 'https://www.cartociudad.es/geocoder/api/geocoder/';
   try {
     const q = d.via + (d.num ? ' ' + d.num : '') + ', ' + d.pueblo;
-    let l = (await pedir(CC + 'candidates?limit=5&q=' + encodeURIComponent(q)) || []).filter(vale);
+    let l = (await ign('candidates', { limit: 5, q }) || []).filter(vale);
     const exacto = l.find(r => d.num && r.type === 'portal' && +r.portalNumber === +d.num && r.lat);
     if (exacto) return { c: [exacto.lng, exacto.lat], e: 'ok' };
     const cerca = l.find(r => r.type === 'portal' && r.lat); if (cerca) return { c: [cerca.lng, cerca.lat], e: 'dudoso' };
     if (d.claves.length) {
-      const q2 = encodeURIComponent(d.claves.join(' ') + ', ' + d.pueblo), r = await pedir(CC + 'find?q=' + q2);
+      const r = await ign('find', { q: d.claves.join(' ') + ', ' + d.pueblo });
       if (vale({ ...r, address: r && r.address || '' }) && r.lat) return { c: [r.lng, r.lat], e: 'dudoso' };
     }
   } catch {}
   for (const q of [d.via + ' ' + d.num + ', ' + d.cp + ' ' + d.pueblo, d.pueblo + ', ' + d.cp]) try {
-    const r = await pedir(LUGARES + '?limit=5&q=' + encodeURIComponent(q));
+    const r = await pedir(LUGARES + '?limit=5&q=' + encodeURIComponent(q), 4000);
     const f = r.features.find(f => (f.properties.postcode || '').slice(0, 2) === d.cp.slice(0, 2) || plano(f.properties.name + ' ' + (f.properties.city || '')).includes(plano(d.pueblo)));
     if (f) return { c: f.geometry.coordinates, e: 'dudoso' };
   } catch {}
@@ -651,23 +649,75 @@ $('fijarSi').onclick = () => { const c = mapa.getCenter(); sitios[plano(fijando.
 $('buscarEquipo').onclick = () => { $('q').blur(); if ($('buscarEquipo').getAttribute('aria-expanded') === 'true') listar([]); else { $('q').value = ''; verDescarga(); } };
 pintarFavoritos();
 $('q').onfocus = () => { if (!$('q').value) listar(recientes()); };
-$('q').oninput = () => { if (!$('q').value) listar(recientes()); };
+$('q').oninput = () => { nBusqueda++; $('form').querySelector('button').textContent = 'Buscar'; if (!$('q').value) listar(recientes()); };
+const IGN = 'https://www.cartociudad.es/geocoder/api/geocoder/';
+async function pedir(url, ms = 7000) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error('http'); return await r.json(); } finally { clearTimeout(t); } }
+// Si el navegador no deja leer la respuesta del IGN, se usa su versión para páginas web (JSONP)
+let nJsonp = 0;
+function porScript(url, ms = 7000) {
+  return new Promise((ok, mal) => {
+    const f = 'ign' + (++nJsonp), s = document.createElement('script'), fin = (g, v) => { clearTimeout(t); s.remove(); window[f] = () => {}; g(v); }, t = setTimeout(() => fin(mal, new Error('tiempo')), ms);
+    window[f] = v => fin(ok, v); s.onerror = () => fin(mal, new Error('red')); s.charset = 'utf-8'; s.src = url + '&callback=' + f; document.head.append(s);
+  });
+}
+async function ign(op, params) {
+  const p = '?' + new URLSearchParams(params);
+  try { return await pedir(IGN + op + p); } catch (e) { if (e.name !== 'TypeError') throw e; return porScript(IGN + op + 'Jsonp' + p); }
+}
+const IGUALES = { carrer: 'calle', c: 'calle', cl: 'calle', avinguda: 'avenida', avda: 'avenida', av: 'avenida', avd: 'avenida', placa: 'plaza', pl: 'plaza', pza: 'plaza', passeig: 'paseo', pg: 'paseo', cami: 'camino', ctra: 'carretera', major: 'mayor' };
+const COMUNES = /^(calle|avenida|plaza|paseo|camino|carretera|de|del|dels|la|el|els|les|los|las|d|l|s|n|sn|y|i|en|num|numero)$/;
+const palabras = t => plano(t).split(' ').filter(Boolean).map(p => IGUALES[p] || p);
+const titulo = t => t.toLowerCase().replace(/(^|[\s('"\/.-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()).replace(/ (De|Del|Dels|La|Las|Los|El|Els|Les|Y|I) /g, m => m.toLowerCase()).replace(/ (De|Del|Dels|La|Las|Los|El|Els|Les|Y|I) /g, m => m.toLowerCase());
+const lejania = c => { const o = pos || mapa.getCenter(); return c ? metros([o.lng, o.lat], c) : 3e5; };
+async function buscarIgn(q) {
+  const w = palabras(q), claves = w.filter(p => !COMUNES.test(p) && !/^\d+$/.test(p)), cp = w.find(p => /^\d{5}$/.test(p)), num = w.find(p => /^\d{1,4}$/.test(p));
+  const puntuar = l => (l || []).map(r => { const t = new Set(palabras([r.address, r.muni, r.poblacion, r.province].join(' '))); return { r, faltan: claves.filter(k => !t.has(k)).length + (cp && !(r.postalCode || '').includes(cp) ? 1 : 0), num: num && +r.portalNumber === +num ? 0 : 1 }; });
+  const texto = q.replace(/^\s*c\/\s*/i, 'calle ').replace(/^\s*(avda|avd|av)\b\.?\s*/i, 'avenida ').replace(/\bs\/n\b/i, '');
+  let l = puntuar(await ign('candidates', { limit: 20, q: texto })), buenos = l.filter(x => !x.faltan);
+  // Sin acierto completo: se prueba sin el número, que a veces no está en el callejero
+  if (num && !buenos.length) { const m = puntuar(await ign('candidates', { limit: 20, q: texto.replace(new RegExp('\\b' + num + '\\b'), ' ').replace(/\s+,/g, ',').replace(/\s+/g, ' ').trim() })); buenos = m.filter(x => !x.faltan); l = [...l, ...m]; }
+  if (!buenos.length) buenos = l.filter(x => claves.length > 1 && x.faltan < claves.length / 2 + .1);
+  const pueblos = new Set(buenos.filter(x => x.r.type === 'poblacion').map(x => x.r.muniCode)), vistos = new Set();
+  return buenos.filter(x => !(x.r.type === 'Municipio' && pueblos.has(x.r.muniCode))).map(({ r, faltan, num: n }) => {
+    const c = r.lat ? [r.lng, r.lat] : null, zona = r.type === 'poblacion' || r.type === 'Municipio';
+    let nombre = titulo(r.address.replace(/\s*\[.*?\]/, '').replace(/\s*\([^()]*\)\s*$/, '').replace(/"/g, "'")); if (r.type !== 'toponimo' || zona) nombre = nombre.split(', ')[0]; else nombre = nombre.replace(/,\s[^,]*$/, '').replace(/\.$/, '');
+    const pie = [zona ? 'Población' : num && r.type === 'portal' && n ? 'No está el ' + num + ', este es el más próximo' : num && r.type === 'callejero' ? 'Calle, sin número exacto' : '', zona ? '' : [r.postalCode && r.postalCode.split(' ')[0], r.muni].filter(Boolean).join(' '), r.province].filter(Boolean).join(' · ');
+    return { n: nombre, s: pie, c, nota: faltan * 100 + n * 10 + (zona ? -20 : 0) + Math.min(9, lejania(c) / 1e5), falta: !c && { q: r.address, type: r.type, id: r.id } };
+  }).sort((a, b) => a.nota - b.nota).filter(x => { const k = x.n + x.s; return !vistos.has(k) && vistos.add(k); }).slice(0, 8);
+}
+async function buscarOsm(q) {
+  const o = pos || mapa.getCenter(); let l;
+  // Solo se envía la zona aproximada (~10 km) para ordenar los resultados
+  try {
+    const d = await pedir(LUGARES + '?' + new URLSearchParams({ q, limit: 6, lat: o.lat.toFixed(1), lon: o.lng.toFixed(1) }), 4000);
+    l = d.features.map(f => { const p = f.properties, calle = [p.street, p.housenumber].filter(Boolean).join(' '); return { n: p.name || calle || q, s: [p.name && calle, p.city || p.county, p.state, p.country].filter(Boolean).join(', '), c: f.geometry.coordinates }; });
+  } catch {
+    const d = await pedir('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ format: 'jsonv2', limit: 6, 'accept-language': 'es', countrycodes: 'es,fr,pt,ad', q }), 6000);
+    l = d.map(r => { const t = r.display_name.split(', '); return { n: r.name || t[0], s: t.slice(1, 5).join(', '), c: [+r.lon, +r.lat] }; });
+  }
+  return l;
+}
+let nBusqueda = 0;
 $('form').onsubmit = async ev => {
   ev.preventDefault();
   const q = $('q').value.trim(); if (!q) return;
-  listar([], 'Buscando…');
-  const u = new URL(LUGARES); u.searchParams.set('q', q); u.searchParams.set('limit', '7');
-  // Solo se envía la zona aproximada (~10 km) para ordenar los resultados
-  const c = pos || mapa.getCenter(); u.searchParams.set('lat', c.lat.toFixed(1)); u.searchParams.set('lon', c.lng.toFixed(1));
-  try {
-    const r = await fetch(u); if (!r.ok) throw 0;
-    const d = await r.json();
-    listar(d.features.map(f => {
-      const p = f.properties, calle = [p.street, p.housenumber].filter(Boolean).join(' ');
-      return { n: p.name || calle || q, s: [p.name && calle, p.city || p.county, p.state, p.country].filter(Boolean).join(', '), c: f.geometry.coordinates };
-    }), 'No encuentro ese sitio. Prueba añadiendo la ciudad.');
-  } catch { listar([], 'No se pudo buscar. Revisa la conexión e inténtalo otra vez.'); }
+  const n = ++nBusqueda, boton = $('form').querySelector('button'); $('q').blur(); listar([], 'Buscando…'); boton.textContent = '…';
+  let a = [], b = [], quedan = 2, fallos = 0;
+  const pintar = () => {
+    if (n !== nBusqueda || $('q').value.trim() !== q) return;
+    const extra = b.filter(x => !a.some(y => y.c && metros(x.c, y.c) < 60)), todos = [...a, ...extra].slice(0, 12);
+    if (todos.length) listar(todos.map(x => x.falta ? { ...x, accion: () => completar(x) } : x));
+    else if (!quedan) listar([], fallos === 2 ? 'Los buscadores no responden ahora. Revisa la conexión y prueba otra vez.' : 'No encuentro ese sitio. Escribe calle, número y pueblo: "Calle Mayor 5, Gandia".');
+  };
+  const acabar = () => { quedan--; if (n === nBusqueda && !quedan) boton.textContent = 'Buscar'; pintar(); };
+  buscarIgn(q).then(l => { a = l; }, () => { fallos++; }).then(acabar);
+  buscarOsm(q).then(l => { b = l; }, () => { fallos++; }).then(acabar);
 };
+async function completar(x) {   // calles y pueblos: el punto se pide al elegirlos
+  const n = ++nBusqueda; $('form').querySelector('button').textContent = 'Buscar'; listar([], 'Situando ' + x.n + '…');
+  try { const r = await ign('find', x.falta); if (n !== nBusqueda) return; if (!r || !r.lat) throw 0; elegir({ n: x.n, s: x.s, c: [r.lng, r.lat] }); }
+  catch { if (n === nBusqueda) listar([], 'No he podido situar ese resultado. Prueba añadiendo el número.'); }
+}
 function elegir(l) {
   if (!l.c) return aviso('Este campo no está situado. Pulsa "Revisar campos" y márcalo en el mapa.');
   const dudoso = l.e === 'dudoso'; l = { n: l.n, s: l.s, c: l.c }; $('q').value = '';
